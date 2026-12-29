@@ -101,4 +101,5 @@ jobs:
             "dist\ITrail-Setup-$env:APP_VERSION.exe" `
             "dist\ITrail-Portable-$env:APP_VERSION.zip" `
             "dist\ITrail-Source-$env:APP_VERSION.zip" `
+            ".github\workflows\release.yml" `
             --clobber
