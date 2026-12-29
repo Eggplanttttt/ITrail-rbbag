@@ -62,7 +62,7 @@ jobs:
         shell: pwsh
         run: >-
           python -m PyInstaller --noconfirm --clean --onedir --name ITrail
-          --specpath build --workpath build\pyinstaller --distpath dist
+          --specpath . --workpath build\pyinstaller --distpath dist
           --add-data="assets;assets"
           --add-data="styles.css;."
           --add-data="manifest.webmanifest;."
