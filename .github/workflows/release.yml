@@ -58,48 +58,38 @@ jobs:
           python -m pip install -r build-requirements.txt
           choco install innosetup --yes --no-progress
 
-      - name: Build portable application
+      - name: Build standalone Windows application
         shell: pwsh
-        run: >-
-          python -m PyInstaller --noconfirm --clean --onedir --name ITrail
-          --specpath . --workpath build\pyinstaller --distpath dist
-          --add-data="assets;assets"
-          --add-data="styles.css;."
-          --add-data="manifest.webmanifest;."
-          --add-data="sw.js;."
-          app.py
+        run: |
+          python -m PyInstaller --noconfirm --clean --onefile --windowed --name ITrail --icon assets/itrail.ico --add-data "assets;assets" --add-data "styles.css;." --add-data "manifest.webmanifest;." --add-data "sw.js;." --workpath build/pyinstaller --distpath dist app.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-not (Test-Path -LiteralPath "dist/ITrail.exe")) { throw "PyInstaller did not create dist/ITrail.exe." }
 
       - name: Build Windows installer
         shell: pwsh
         run: |
           $compiler = Get-Command ISCC.exe -ErrorAction SilentlyContinue
-          $compilerPath = if ($compiler) { $compiler.Source } else { "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
+          $compilerPath = if ($compiler) { $compiler.Source } else { "${env:ProgramFiles(x86)}/Inno Setup 6/ISCC.exe" }
           if (-not (Test-Path $compilerPath)) { throw "Inno Setup compiler was not found." }
-          & $compilerPath "packaging\ITrail.iss"
+          & $compilerPath "packaging/ITrail.iss"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Build portable ZIP
         shell: pwsh
-        run: Compress-Archive -Path "dist\ITrail\*" -DestinationPath "dist\ITrail-Portable-$env:APP_VERSION.zip" -CompressionLevel Optimal
+        run: Compress-Archive -Path "dist/ITrail.exe" -DestinationPath "dist/ITrail-Portable-$env:APP_VERSION.zip" -CompressionLevel Optimal
 
       - name: Build source ZIP
         shell: pwsh
         run: |
           $sourceFiles = @(
             "app.py", "release_config.py", "README.md", ".env.example", ".gitignore", ".gitattributes",
-            "build-requirements.txt", "styles.css", "manifest.webmanifest", "sw.js",
-            "assets", "packaging", ".github\workflows\release.yml"
+            "build-requirements.txt", "requirements.txt", "styles.css", "manifest.webmanifest", "sw.js",
+            "assets", "packaging", ".github/workflows/release.yml"
           )
-          Compress-Archive -Path $sourceFiles -DestinationPath "dist\ITrail-Source-$env:APP_VERSION.zip" -CompressionLevel Optimal
+          Compress-Archive -Path $sourceFiles -DestinationPath "dist/ITrail-Source-$env:APP_VERSION.zip" -CompressionLevel Optimal
 
       - name: Publish release assets
         env:
           GH_TOKEN: ${{ github.token }}
         shell: pwsh
-        run: |
-          gh release upload $env:GITHUB_REF_NAME `
-            "dist\ITrail-Setup-$env:APP_VERSION.exe" `
-            "dist\ITrail-Portable-$env:APP_VERSION.zip" `
-            "dist\ITrail-Source-$env:APP_VERSION.zip" `
-            ".github\workflows\release.yml" `
-            --clobber
+        run: gh release upload $env:GITHUB_REF_NAME "dist/ITrail-Setup-$env:APP_VERSION.exe" "dist/ITrail.exe#ITrail-Standalone-$env:APP_VERSION.exe" "dist/ITrail-Portable-$env:APP_VERSION.zip" "dist/ITrail-Source-$env:APP_VERSION.zip" ".github/workflows/release.yml" --clobber
